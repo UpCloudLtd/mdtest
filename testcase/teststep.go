@@ -44,22 +44,21 @@ func parseCodeBlock(lang string, options utils.Options, content string) (Step, e
 	}
 }
 
-func parseStep(scanner *bufio.Scanner) (Step, error) {
-	line := scanner.Text()
-	if !strings.HasPrefix(line, "```") {
-		return nil, fmt.Errorf("current scanner position is not at start of a test step")
-	}
+func parseStep(scanner *bufio.Scanner, fence utils.CodeFence) (Step, error) {
+	lang, options := utils.ParseOptions(fence.Info)
 
-	lang, options := utils.ParseOptions(line[3:])
-
-	content := ""
+	var content strings.Builder
 	for scanner.Scan() {
 		line := scanner.Text()
-		if strings.HasPrefix(line, "```") {
-			return parseCodeBlock(lang, options, content)
+		if fence.Closes(line) {
+			return parseCodeBlock(lang, options, content.String())
 		}
 
-		content += line + "\n"
+		for range fence.Indent {
+			line = strings.TrimPrefix(line, " ")
+		}
+		content.WriteString(line)
+		content.WriteByte('\n')
 	}
 	return nil, fmt.Errorf("could not parse test step (unexpected EOF)")
 }

@@ -162,8 +162,8 @@ func parse(path string) (string, []Step, error) {
 			name = strings.TrimSpace(name)
 		}
 
-		if strings.HasPrefix(line, "```") {
-			step, err := parseStep(scanner)
+		if fence, ok := utils.ParseCodeFence(line); ok {
+			step, err := parseStep(scanner, fence)
 			if err != nil {
 				return name, nil, err
 			}
