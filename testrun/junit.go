@@ -17,7 +17,8 @@ type junitTestcase struct {
 	Error     []string `xml:"error,omitempty"`
 	SystemOut string   `xml:"system-out,omitempty"`
 	SystemErr string   `xml:"system-err,omitempty"`
-	Time      float64  `xml:"time,attr,omitempty"`
+	// Pointer so that zero duration is still reported, while tests that never started have no time.
+	Time *float64 `xml:"time,attr,omitempty"`
 }
 
 type junitTestsuite struct {
@@ -28,7 +29,7 @@ type junitTestsuite struct {
 	Failures  int     `xml:"failures,attr"`
 	Errors    int     `xml:"errors,attr"`
 	Skipped   int     `xml:"skipped,attr"`
-	Time      float64 `xml:"time,attr,omitempty"`
+	Time      float64 `xml:"time,attr"`
 	Timestamp string  `xml:"timestamp,attr,omitempty"`
 
 	Testcases []junitTestcase `xml:"testcase"`
@@ -76,7 +77,11 @@ func readTestsuite(run RunResult, params RunParameters) junitTestsuite {
 		tcase := junitTestcase{
 			Classname: run.Name,
 			Name:      result.Name,
-			Time:      result.Finished.Sub(result.Started).Seconds(),
+		}
+
+		if !result.Started.IsZero() {
+			elapsed := result.Finished.Sub(result.Started).Seconds()
+			tcase.Time = &elapsed
 		}
 
 		if result.Error != nil {
