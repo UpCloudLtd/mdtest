@@ -93,6 +93,12 @@ func readJUnitXML(t *testing.T, path string) string {
 }
 
 func TestRoot_testdata(t *testing.T) {
+	// The run timeout must leave the sleep test enough time to start its first step, also on slow Windows runners.
+	junitTimeout := "1s"
+	if runtime.GOOS == "windows" {
+		junitTimeout = "5s"
+	}
+
 	for _, test := range []struct {
 		testPath  string
 		exitCode  int
@@ -122,7 +128,7 @@ func TestRoot_testdata(t *testing.T) {
 		{
 			testPath:  "../testdata",
 			exitCode:  9,
-			extraArgs: []string{"--name", "Test JUnit XML output"},
+			extraArgs: []string{"--name", "Test JUnit XML output", "--timeout", junitTimeout},
 			junitXML:  testdataExpectedJUnitXML(),
 		},
 		{

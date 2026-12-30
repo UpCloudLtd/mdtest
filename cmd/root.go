@@ -66,7 +66,7 @@ func init() {
 
 		res := testrun.Execute(args, params)
 		if err := testrun.NewRunError(res); err != nil {
-			return err
+			return err //nolint:wrapcheck // Error is proxied as is from the testrun package that implements the command
 		}
 
 		return nil
