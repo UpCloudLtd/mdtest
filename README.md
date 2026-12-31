@@ -6,6 +6,10 @@ Tool for combining examples and test cases. Parses markdown files for test steps
 
 ## Usage
 
+Use three or more backticks or tildes to fence a test step. Close it with the
+same character, repeated at least as many times. For example, a `txt filename=example.md`
+block fenced with four tildes can contain a three-tilde `sh` example as literal text.
+
 Build binary and test examples:
 
 ```sh

@@ -109,6 +109,9 @@ func splitOptions(optionsStr string) []string {
 func ParseOptions(optionsStr string) (string, Options) {
 	optionsList := splitOptions(optionsStr)
 	options := make(Options)
+	if len(optionsList) == 0 {
+		return "", options
+	}
 
 	lang := optionsList[0]
 	for _, option := range optionsList[1:] {
