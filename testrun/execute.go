@@ -35,6 +35,7 @@ func executeTests(ctx context.Context, paths []string, params RunParameters, tes
 					jobQueue <- jobID
 				}()
 				returnChan <- testcase.Execute(ctx, curTest, testcase.TestParameters{
+					WorkingDir:       params.WorkingDir,
 					EnvOverride:      params.Env,
 					JobID:            jobID,
 					RunID:            run.ID,

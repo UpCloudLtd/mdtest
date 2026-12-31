@@ -17,6 +17,7 @@ import (
 )
 
 type RunParameters struct {
+	WorkingDir       string
 	Env              []string
 	JUnitXML         string
 	Name             string
