@@ -96,6 +96,15 @@ func transformOptions(options Options, transforms map[string]string, quoteValues
 	return output.String()
 }
 
+func normalizeOpening(fence CodeFence, transforms map[string]string, quoteValues string) string {
+	lang, options := ParseOptions(fence.Info)
+	// Keep a leading tilde in the language from extending the fence.
+	if lang != "" && lang[0] == fence.Marker[0] {
+		lang = " " + lang
+	}
+	return fence.Indent + fence.Marker + lang + transformOptions(options, transforms, quoteValues)
+}
+
 func normalize(path, outputDir string, transforms map[string]string, quoteValues string) error {
 	input, err := os.Open(path)
 	if err != nil {
@@ -120,8 +129,7 @@ func normalize(path, outputDir string, transforms map[string]string, quoteValues
 		} else if opening, ok := ParseCodeFence(line); ok {
 			fence = opening
 			if fence.Info != "" {
-				lang, options := ParseOptions(fence.Info)
-				line = fence.Indent + fence.Marker + lang + transformOptions(options, transforms, quoteValues)
+				line = normalizeOpening(fence, transforms, quoteValues)
 			}
 		}
 		_, err = output.WriteString(line + "\n")
