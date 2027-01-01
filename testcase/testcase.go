@@ -81,6 +81,7 @@ func NewTestStatus(params TestParameters) testStatus {
 }
 
 type TestParameters struct {
+	WorkingDir       string
 	EnvOverride      []string
 	JobID            int
 	RunID            string
@@ -177,11 +178,30 @@ func parse(path string) (string, []Step, error) {
 }
 
 func getTestDirPath(params TestParameters) string {
+	if params.WorkingDir != "" {
+		return params.WorkingDir
+	}
 	return filepath.Join(os.TempDir(), fmt.Sprintf("mdtest_%s_%s", params.RunID, params.TestID))
 }
 
-func createTestDir(params TestParameters) error {
-	dirPath := getTestDirPath(params)
+func prepareTestDir(params *TestParameters) error {
+	if params.WorkingDir != "" {
+		dir, err := filepath.Abs(params.WorkingDir)
+		if err != nil {
+			return fmt.Errorf("resolving working directory: %w", err)
+		}
+		info, err := os.Stat(dir)
+		if err != nil {
+			return fmt.Errorf("checking working directory: %w", err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("%q is not a directory", dir)
+		}
+		params.WorkingDir = dir
+		return nil
+	}
+
+	dirPath := getTestDirPath(*params)
 	err := os.MkdirAll(dirPath, 0o750)
 	if err != nil {
 		return fmt.Errorf(`failed to create temporary directory "%s": "%w`, dirPath, err)
@@ -191,6 +211,9 @@ func createTestDir(params TestParameters) error {
 }
 
 func removeTestDir(params TestParameters) error {
+	if params.WorkingDir != "" {
+		return nil
+	}
 	dirPath := getTestDirPath(params)
 	err := os.RemoveAll(dirPath)
 	if err != nil {
@@ -290,9 +313,9 @@ func Execute(ctx context.Context, path string, params TestParameters) TestResult
 		return TestResult{Name: name, Error: err}
 	}
 
-	_ = testLog.Push(messages.Update{Key: path, Message: fmt.Sprintf("Creating temporary directory for %s", path), Status: messages.MessageStatusStarted})
+	_ = testLog.Push(messages.Update{Key: path, Message: fmt.Sprintf("Preparing working directory for %s", path), Status: messages.MessageStatusStarted})
 
-	err = createTestDir(params)
+	err = prepareTestDir(&params)
 	if err != nil {
 		_ = testLog.Push(errorMessage(path, err))
 		return TestResult{Name: name, Error: err}

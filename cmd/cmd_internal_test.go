@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func testdataExpectedJUnitXML() string {
@@ -90,6 +91,26 @@ func readJUnitXML(t *testing.T, path string) string {
 	report = timestampRe.ReplaceAllString(report, `timestamp="STARTED"`)
 
 	return report
+}
+
+func TestRootWorkingDir(t *testing.T) {
+	defer func() { workingDir = "" }()
+	dir := t.TempDir()
+	test := filepath.Join(t.TempDir(), "cwd.md")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "existing"), []byte("keep"), 0o600))
+	for _, code := range []int{0, 1} {
+		steps := fmt.Sprintf("```txt filename=generated\nhello\n```\n```sh\ntest -f existing\ntest -f generated\ntest -f \"$MDTEST_WORKSPACE/existing\"\nexit %d\n```\n", code)
+		require.NoError(t, os.WriteFile(test, []byte(steps), 0o600))
+		rootCmd.SetArgs([]string{"--cwd", dir, test})
+		require.Equal(t, code, Execute())
+		data, err := os.ReadFile(filepath.Join(dir, "existing"))
+		require.NoError(t, err)
+		assert.Equal(t, "keep", string(data))
+		assert.FileExists(t, filepath.Join(dir, "generated"))
+	}
+
+	rootCmd.SetArgs([]string{"--cwd", test, test})
+	assert.Equal(t, 1, Execute())
 }
 
 func TestRoot_testdata(t *testing.T) {

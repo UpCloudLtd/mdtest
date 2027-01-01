@@ -13,6 +13,12 @@ make
 ./bin/mdtest examples/
 ```
 
+By default, each test runs in a separate temporary directory. Use
+`mdtest --cwd ./workspace --jobs 1 examples/` to run in an existing directory.
+Shell commands, `filename` blocks and `MDTEST_WORKSPACE` use that directory.
+All tests share it, so use `--jobs 1` if they can change the same files.
+Only run trusted tests: their changes persist, even when a test fails.
+
 ## Development
 
 Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) when committing your changes.
